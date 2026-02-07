@@ -1,0 +1,43 @@
+{
+    "name": "ncc-platform",
+    "version": "1.0.0",
+    "description": "NCC Digital Management System",
+    "private": true,
+    "scripts": {
+        "dev": "node scripts/start-dev.js",
+        "build": "npm run build:backend && npm run build:frontend",
+        "build:backend": "cd backend && npm run build",
+        "build:frontend": "cd frontend && npm run build",
+        "health-check": "node scripts/health-check.js",
+        "backup": "node scripts/backup-db.js",
+        "test:backend": "cd backend && npm test",
+        "test:e2e": "cd backend && npm run test:e2e",
+        "lint": "npm run lint:backend && npm run lint:frontend",
+        "lint:backend": "cd backend && npm run lint",
+        "lint:frontend": "cd frontend && npm run lint",
+        "prisma:generate": "cd backend && npx prisma generate",
+        "prisma:migrate": "cd backend && npx prisma migrate dev",
+        "prisma:deploy": "cd backend && npx prisma migrate deploy",
+        "prisma:studio": "cd backend && npx prisma studio",
+        "docker:up": "docker-compose up -d",
+        "docker:down": "docker-compose down",
+        "docker:logs": "docker-compose logs -f",
+        "docker:build": "docker-compose build"
+    },
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/your-org/nccprojectmain.git"
+    },
+    "keywords": [
+        "ncc",
+        "cadet",
+        "management",
+        "system"
+    ],
+    "author": "NCC Development Team",
+    "license": "UNLICENSED",
+    "engines": {
+        "node": ">=18.0.0",
+        "npm": ">=9.0.0"
+    }
+}
