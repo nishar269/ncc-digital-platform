@@ -133,10 +133,10 @@ export class ExportReportDto {
 
 export interface CadetSearchResult {
     id: string;
-    regimentalNumber: string;
-    firstName: string;
-    lastName: string;
-    email: string;
+    regimentalNumber?: string;
+    firstName?: string;
+    lastName?: string;
+    email?: string;
     phone?: string;
     role: string;
     wing?: string;
@@ -194,7 +194,7 @@ export interface AttendanceReport {
     cadets: {
         id: string;
         name: string;
-        regimentalNumber: string;
+        regimentalNumber?: string;
         present: number;
         absent: number;
         late: number;

@@ -10,7 +10,7 @@ import {
     UseGuards,
 } from '@nestjs/common';
 import { DisciplinaryService } from './disciplinary.service';
-import { JwtAuthGuard, RolesGuard } from '../auth/guards';
+import { ClerkAuthGuard, RolesGuard } from '../auth/guards';
 import { CurrentUser, Roles } from '../auth/decorators';
 import { UserRole } from '@prisma/client';
 import {
@@ -20,7 +20,7 @@ import {
 } from './dto';
 
 @Controller('disciplinary')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(ClerkAuthGuard, RolesGuard)
 export class DisciplinaryController {
     constructor(private disciplinaryService: DisciplinaryService) { }
 

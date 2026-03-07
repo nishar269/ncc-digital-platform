@@ -73,9 +73,9 @@ export class MedicalService {
 
         return {
             userId: user.id,
-            firstName: user.firstName,
-            lastName: user.lastName,
-            regimentalNumber: user.regimentalNumber,
+            firstName: user.firstName || undefined,
+            lastName: user.lastName || undefined,
+            regimentalNumber: user.regimentalNumber || undefined,
             profileImage: user.profileImage || undefined,
             bloodGroup: user.bloodGroup || undefined,
             emergencyName: user.cadetProfile?.emergencyName || undefined,
@@ -307,9 +307,9 @@ export class MedicalService {
 
         return users.map(user => ({
             userId: user.id,
-            firstName: user.firstName,
-            lastName: user.lastName,
-            regimentalNumber: user.regimentalNumber,
+            firstName: user.firstName || undefined,
+            lastName: user.lastName || undefined,
+            regimentalNumber: user.regimentalNumber || undefined,
             profileImage: user.profileImage || undefined,
             bloodGroup: user.bloodGroup || undefined,
             emergencyName: user.cadetProfile?.emergencyName || undefined,
@@ -373,9 +373,9 @@ export class MedicalService {
 
         const cadetsWithAlerts: MedicalEmergencyResponseDto[] = profiles.map(p => ({
             userId: p.user.id,
-            firstName: p.user.firstName,
-            lastName: p.user.lastName,
-            regimentalNumber: p.user.regimentalNumber,
+            firstName: p.user.firstName || undefined,
+            lastName: p.user.lastName || undefined,
+            regimentalNumber: p.user.regimentalNumber || undefined,
             profileImage: p.user.profileImage || undefined,
             bloodGroup: p.user.bloodGroup || undefined,
             allergies: p.allergies || undefined,

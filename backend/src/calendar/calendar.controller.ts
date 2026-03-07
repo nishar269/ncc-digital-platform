@@ -10,13 +10,13 @@ import {
     UseGuards,
 } from '@nestjs/common';
 import { CalendarService } from './calendar.service';
-import { JwtAuthGuard, RolesGuard } from '../auth/guards';
+import { ClerkAuthGuard, RolesGuard } from '../auth/guards';
 import { CurrentUser, Roles } from '../auth/decorators';
 import { UserRole } from '@prisma/client';
 import { CreateCalendarEventDto, UpdateCalendarEventDto } from './dto';
 
 @Controller('calendar')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(ClerkAuthGuard, RolesGuard)
 export class CalendarController {
     constructor(private calendarService: CalendarService) { }
 

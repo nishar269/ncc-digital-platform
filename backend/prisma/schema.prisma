@@ -40,17 +40,18 @@ model College {
 
 model User {
   id                  String               @id @default(uuid())
-  regimentalNumber    String               @unique
-  email               String               @unique
+  clerkId             String?              @unique
+  regimentalNumber    String?              @unique
+  email               String?              @unique
   phone               String?
-  passwordHash        String
+  passwordHash        String?
   role                UserRole             @default(JUNIOR_CADET)
   isVerified          Boolean              @default(false)
   isActive            Boolean              @default(true)
   lastLoginAt         DateTime?
   refreshToken        String?
-  firstName           String
-  lastName            String
+  firstName           String?
+  lastName            String?
   dateOfBirth         DateTime?
   gender              Gender?
   bloodGroup          String?
@@ -82,18 +83,7 @@ model User {
   @@map("users")
 }
 
-model Otp {
-  id         String   @id @default(uuid())
-  identifier String
-  code       String
-  type       String
-  expiresAt  DateTime
-  isUsed     Boolean  @default(false)
-  createdAt  DateTime @default(now())
 
-  @@index([identifier, type])
-  @@map("otps")
-}
 
 model CadetProfile {
   id                    String    @id @default(uuid())
@@ -345,6 +335,44 @@ model GalleryImage {
 
   @@map("gallery_images")
 }
+
+model HandbookSection {
+  id        String            @id @default(uuid())
+  title     String
+  icon      String?           // Lucide icon name
+  order     Int               @default(0)
+  content   HandbookContent[]
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@map("handbook_sections")
+}
+
+model HandbookContent {
+  id        String          @id @default(uuid())
+  sectionId String
+  title     String
+  text      String          @db.Text
+  order     Int             @default(0)
+  section   HandbookSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@map("handbook_contents")
+}
+
+model KnowledgeEntry {
+  id        String   @id @default(uuid())
+  category  String
+  topic     String
+  content   String   @db.Text
+  keywords  String[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("knowledge_entries")
+}
+
 
 enum UserRole {
   SUPER_ADMIN

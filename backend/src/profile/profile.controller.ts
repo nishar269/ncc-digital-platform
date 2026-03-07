@@ -9,7 +9,7 @@ import {
     UseGuards,
 } from '@nestjs/common';
 import { ProfileService } from './profile.service';
-import { JwtAuthGuard, RolesGuard } from '../auth/guards';
+import { ClerkAuthGuard, RolesGuard } from '../auth/guards';
 import { CurrentUser, Roles } from '../auth/decorators';
 import { UserRole } from '@prisma/client';
 import {
@@ -19,7 +19,7 @@ import {
 } from './dto';
 
 @Controller('profile')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(ClerkAuthGuard, RolesGuard)
 export class ProfileController {
     constructor(private profileService: ProfileService) { }
 

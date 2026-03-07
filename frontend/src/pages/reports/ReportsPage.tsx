@@ -49,6 +49,7 @@ export function ReportsPage() {
     const [minAttendance, setMinAttendance] = useState('');
     const [isVerified, setIsVerified] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
+    const [isExporting, setIsExporting] = useState(false);
 
     useEffect(() => {
         loadComplianceData();
@@ -122,6 +123,56 @@ export function ReportsPage() {
 
     const calculatePercentage = (value: number, total: number) => {
         return total > 0 ? Math.round((value / total) * 100) : 0;
+    };
+
+    const handleExportCadets = async () => {
+        if (isExporting) return;
+        setIsExporting(true);
+        try {
+            const params: SearchCadetsParams = {
+                query: searchQuery || undefined,
+                wing: wingFilter as Wing || undefined,
+                minAttendance: minAttendance ? parseInt(minAttendance) : undefined,
+                isVerified: isVerified === '' ? undefined : isVerified === 'true',
+            };
+            const blob = await reportsService.exportCadets(params);
+            
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `cadets_export_${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+        } catch (error) {
+            console.error('Failed to export:', error);
+            alert('Failed to export cadets. Please try again.');
+        } finally {
+            setIsExporting(false);
+        }
+    };
+
+    const handleExportAttendance = async () => {
+        if (isExporting) return;
+        setIsExporting(true);
+        try {
+            const blob = await reportsService.exportAttendance({});
+            
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `attendance_report_${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+        } catch (error) {
+            console.error('Failed to export:', error);
+            alert('Failed to export attendance. Please try again.');
+        } finally {
+            setIsExporting(false);
+        }
     };
 
     return (
@@ -380,9 +431,10 @@ export function ReportsPage() {
                                 <span className="results-count">{searchTotal} cadets found</span>
                                 <button
                                     className="btn-export"
-                                    onClick={() => window.open(reportsService.getExportCadetsUrl({ query: searchQuery }), '_blank')}
+                                    onClick={handleExportCadets}
+                                    disabled={isExporting}
                                 >
-                                    <DownloadIcon /> Export CSV
+                                    <DownloadIcon /> {isExporting ? 'Exporting...' : 'Export CSV'}
                                 </button>
                             </div>
                         </div>
@@ -506,9 +558,10 @@ export function ReportsPage() {
                             <h3>Attendance Details</h3>
                             <button
                                 className="btn-export"
-                                onClick={() => window.open(reportsService.getExportAttendanceUrl({}), '_blank')}
+                                onClick={handleExportAttendance}
+                                disabled={isExporting}
                             >
-                                <DownloadIcon /> Export CSV
+                                <DownloadIcon /> {isExporting ? 'Exporting...' : 'Export CSV'}
                             </button>
                         </div>
 

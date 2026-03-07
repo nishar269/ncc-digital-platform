@@ -9,13 +9,13 @@ import {
     UseGuards,
 } from '@nestjs/common';
 import { RequestsService } from './requests.service';
-import { JwtAuthGuard, RolesGuard } from '../auth/guards';
+import { ClerkAuthGuard, RolesGuard } from '../auth/guards';
 import { CurrentUser, Roles } from '../auth/decorators';
 import { UserRole, RequestType, RequestStatus } from '@prisma/client';
 import { CreateRequestDto, UpdateRequestDto, ProcessRequestDto } from './dto';
 
 @Controller('requests')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(ClerkAuthGuard, RolesGuard)
 export class RequestsController {
     constructor(private requestsService: RequestsService) { }
 

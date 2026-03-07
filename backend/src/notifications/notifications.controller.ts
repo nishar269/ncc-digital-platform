@@ -9,12 +9,12 @@ import {
     UseGuards,
 } from '@nestjs/common';
 import { NotificationsService } from './notifications.service';
-import { JwtAuthGuard } from '../auth/guards';
+import { ClerkAuthGuard } from '../auth/guards';
 import { CurrentUser } from '../auth/decorators';
 import { MarkNotificationsReadDto } from './dto';
 
 @Controller('notifications')
-@UseGuards(JwtAuthGuard)
+@UseGuards(ClerkAuthGuard)
 export class NotificationsController {
     constructor(private notificationsService: NotificationsService) { }
 

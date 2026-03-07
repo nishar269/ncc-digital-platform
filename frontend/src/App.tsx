@@ -3,8 +3,8 @@ import { Provider } from 'react-redux';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { store } from './store';
 import { DashboardLayout } from './components/layout';
-import { ProtectedRoute } from './components/auth';
-import { LoginPage, RegisterPage } from './pages/auth';
+import { ProtectedRoute, AuthWrapper } from './components/auth';
+import { LoginPage, RegisterPage, CompleteProfilePage } from './pages/auth';
 import { DashboardPage } from './pages/dashboard';
 import { ProfilePage } from './pages/profile';
 import { DocumentsPage } from './pages/documents';
@@ -22,7 +22,9 @@ import { ReportsPage } from './pages/reports';
 import { AIBotPage } from './pages/ai-bot';
 import { AnalyticsPage } from './pages/analytics';
 import { HandbookPage } from './pages/handbook';
+import { SettingsPage } from './pages/settings';
 import { UserRole } from './types';
+import { Toaster } from 'react-hot-toast';
 
 // Create React Query client
 const queryClient = new QueryClient({
@@ -40,126 +42,137 @@ function App() {
     <Provider store={store}>
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
-          <Routes>
-            {/* Public Routes */}
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
+          <AuthWrapper>
+            <Toaster position="top-right" />
+            <Routes>
+              {/* Public Routes */}
+              <Route path="/login/*" element={<LoginPage />} />
+              <Route path="/register/*" element={<RegisterPage />} />
 
-            {/* Protected Routes */}
-            <Route
-              path="/"
-              element={
-                <ProtectedRoute>
-                  <DashboardLayout />
-                </ProtectedRoute>
-              }
-            >
-              <Route index element={<Navigate to="/dashboard" replace />} />
-              <Route path="dashboard" element={<DashboardPage />} />
-              <Route path="profile" element={<ProfilePage />} />
-              <Route path="documents" element={<DocumentsPage />} />
-
-              {/* Attendance Routes */}
-              <Route path="attendance" element={<AttendancePage />} />
+              {/* Protected Routes */}
               <Route
-                path="attendance/mark"
+                path="/complete-profile"
                 element={
-                  <ProtectedRoute allowedRoles={[UserRole.ANO, UserRole.SENIOR_CADET, UserRole.SUPER_ADMIN]}>
-                    <MarkAttendancePage />
-                  </ProtectedRoute>
-                }
-              />
-
-              {/* Camps Routes */}
-              <Route path="camps" element={<CampsPage />} />
-              <Route path="camps/:campId" element={<CampDetailsPage />} />
-              <Route
-                path="camps/new"
-                element={
-                  <ProtectedRoute allowedRoles={[UserRole.ANO, UserRole.SUPER_ADMIN]}>
-                    <CampFormPage />
+                  <ProtectedRoute>
+                    <CompleteProfilePage />
                   </ProtectedRoute>
                 }
               />
               <Route
-                path="camps/:campId/edit"
+                path="/"
                 element={
-                  <ProtectedRoute allowedRoles={[UserRole.ANO, UserRole.SUPER_ADMIN]}>
-                    <CampFormPage />
+                  <ProtectedRoute>
+                    <DashboardLayout />
                   </ProtectedRoute>
                 }
-              />
+              >
+                <Route index element={<Navigate to="/dashboard" replace />} />
+                <Route path="dashboard" element={<DashboardPage />} />
+                <Route path="profile" element={<ProfilePage />} />
+                <Route path="documents" element={<DocumentsPage />} />
 
-              {/* Announcements & Calendar Routes */}
-              <Route path="announcements" element={<AnnouncementsPage />} />
-              <Route path="calendar" element={<CalendarPage />} />
+                {/* Attendance Routes */}
+                <Route path="attendance" element={<AttendancePage />} />
+                <Route
+                  path="attendance/mark"
+                  element={
+                    <ProtectedRoute allowedRoles={[UserRole.ANO, UserRole.SENIOR_CADET, UserRole.SUPER_ADMIN]}>
+                      <MarkAttendancePage />
+                    </ProtectedRoute>
+                  }
+                />
 
-              {/* Requests Route */}
-              <Route path="requests" element={<RequestsPage />} />
+                {/* Camps Routes */}
+                <Route path="camps" element={<CampsPage />} />
+                <Route path="camps/:campId" element={<CampDetailsPage />} />
+                <Route
+                  path="camps/new"
+                  element={
+                    <ProtectedRoute allowedRoles={[UserRole.ANO, UserRole.SUPER_ADMIN]}>
+                      <CampFormPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="camps/:campId/edit"
+                  element={
+                    <ProtectedRoute allowedRoles={[UserRole.ANO, UserRole.SUPER_ADMIN]}>
+                      <CampFormPage />
+                    </ProtectedRoute>
+                  }
+                />
 
-              {/* Cadets Management Route (ANO/Admin only) */}
-              <Route
-                path="cadets"
-                element={
-                  <ProtectedRoute allowedRoles={[UserRole.ANO, UserRole.SUPER_ADMIN]}>
-                    <CadetsPage />
-                  </ProtectedRoute>
-                }
-              />
+                {/* Announcements & Calendar Routes */}
+                <Route path="announcements" element={<AnnouncementsPage />} />
+                <Route path="calendar" element={<CalendarPage />} />
 
-              {/* Achievements & Gallery Routes */}
-              <Route path="achievements" element={<AchievementsPage />} />
-              <Route path="gallery" element={<GalleryPage />} />
+                {/* Requests Route */}
+                <Route path="requests" element={<RequestsPage />} />
 
-              {/* Disciplinary Records (ANO/Admin only) */}
-              <Route
-                path="disciplinary"
-                element={
-                  <ProtectedRoute allowedRoles={[UserRole.ANO, UserRole.SUPER_ADMIN]}>
-                    <DisciplinaryPage />
-                  </ProtectedRoute>
-                }
-              />
+                {/* Cadets Management Route (ANO/Admin only) */}
+                <Route
+                  path="cadets"
+                  element={
+                    <ProtectedRoute allowedRoles={[UserRole.ANO, UserRole.SUPER_ADMIN]}>
+                      <CadetsPage />
+                    </ProtectedRoute>
+                  }
+                />
 
-              {/* Medical & Emergency */}
-              <Route path="medical" element={<MedicalPage />} />
+                {/* Achievements & Gallery Routes */}
+                <Route path="achievements" element={<AchievementsPage />} />
+                <Route path="gallery" element={<GalleryPage />} />
 
-              {/* Reports & Compliance (ANO/Admin only) */}
-              <Route
-                path="reports"
-                element={
-                  <ProtectedRoute allowedRoles={[UserRole.ANO, UserRole.SUPER_ADMIN]}>
-                    <ReportsPage />
-                  </ProtectedRoute>
-                }
-              />
+                {/* Disciplinary Records (ANO/Admin only) */}
+                <Route
+                  path="disciplinary"
+                  element={
+                    <ProtectedRoute allowedRoles={[UserRole.ANO, UserRole.SUPER_ADMIN]}>
+                      <DisciplinaryPage />
+                    </ProtectedRoute>
+                  }
+                />
 
-              {/* NCC AI Bot */}
-              <Route path="ai-bot" element={<AIBotPage />} />
+                {/* Medical & Emergency */}
+                <Route path="medical" element={<MedicalPage />} />
 
-              {/* NCC Handbook */}
-              <Route path="handbook" element={<HandbookPage />} />
+                {/* Reports & Compliance (ANO/Admin only) */}
+                <Route
+                  path="reports"
+                  element={
+                    <ProtectedRoute allowedRoles={[UserRole.ANO, UserRole.SUPER_ADMIN]}>
+                      <ReportsPage />
+                    </ProtectedRoute>
+                  }
+                />
 
-              {/* Analytics Dashboard (Super Admin only) */}
-              <Route
-                path="analytics"
-                element={
-                  <ProtectedRoute allowedRoles={[UserRole.SUPER_ADMIN]}>
-                    <AnalyticsPage />
-                  </ProtectedRoute>
-                }
-              />
+                {/* NCC AI Bot */}
+                <Route path="ai-bot" element={<AIBotPage />} />
 
-              {/* Placeholder routes - to be implemented */}
-              <Route path="settings" element={<PlaceholderPage title="Settings" />} />
-            </Route>
+                {/* NCC Handbook */}
+                <Route path="handbook" element={<HandbookPage />} />
 
-            {/* Unauthorized */}
-            <Route path="/unauthorized" element={<UnauthorizedPage />} />
+                {/* Analytics Dashboard (Super Admin only) */}
+                <Route
+                  path="analytics"
+                  element={
+                    <ProtectedRoute allowedRoles={[UserRole.SUPER_ADMIN]}>
+                      <AnalyticsPage />
+                    </ProtectedRoute>
+                  }
+                />
 
-            {/* 404 */}
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
+                {/* Settings Route */}
+                <Route path="settings" element={<SettingsPage />} />
+              </Route>
+
+              {/* Unauthorized */}
+              <Route path="/unauthorized" element={<UnauthorizedPage />} />
+
+              {/* 404 */}
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </AuthWrapper>
         </BrowserRouter>
       </QueryClientProvider>
     </Provider>

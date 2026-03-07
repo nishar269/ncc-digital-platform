@@ -11,14 +11,14 @@ import {
 } from '@nestjs/common';
 import * as express from 'express';
 import { ReportsService } from './reports.service';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { ClerkAuthGuard } from '../auth/guards/clerk-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UserRole } from '@prisma/client';
 import { SearchCadetsDto, AttendanceReportDto, CampReportDto, ExportReportDto } from './dto';
 
 @Controller('reports')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(ClerkAuthGuard, RolesGuard)
 @Roles(UserRole.ANO, UserRole.SUPER_ADMIN)
 export class ReportsController {
     constructor(private readonly reportsService: ReportsService) { }

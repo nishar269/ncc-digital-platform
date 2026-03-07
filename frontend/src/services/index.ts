@@ -13,4 +13,4 @@ export { medicalService } from './medical.service';
 export { reportsService } from './reports.service';
 export { aiService } from './ai.service';
 export { analyticsService } from './analytics.service';
-
+export { publicService } from './public.service';

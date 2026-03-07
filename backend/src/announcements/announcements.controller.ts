@@ -10,13 +10,13 @@ import {
     UseGuards,
 } from '@nestjs/common';
 import { AnnouncementsService } from './announcements.service';
-import { JwtAuthGuard, RolesGuard } from '../auth/guards';
+import { ClerkAuthGuard, RolesGuard } from '../auth/guards';
 import { CurrentUser, Roles } from '../auth/decorators';
 import { UserRole, NotificationPriority } from '@prisma/client';
 import { CreateAnnouncementDto, UpdateAnnouncementDto } from './dto';
 
 @Controller('announcements')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(ClerkAuthGuard, RolesGuard)
 export class AnnouncementsController {
     constructor(private announcementsService: AnnouncementsService) { }
 

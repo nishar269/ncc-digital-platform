@@ -1,66 +1,21 @@
-import {
-    Controller,
-    Post,
-    Body,
-    Get,
-    UseGuards,
-    HttpCode,
-    HttpStatus,
-} from '@nestjs/common';
+import { Controller, Get, UseGuards, Req, Post, Body } from '@nestjs/common';
 import { AuthService } from './auth.service';
-import {
-    RegisterDto,
-    LoginDto,
-    VerifyOtpDto,
-    ResendOtpDto,
-    RefreshTokenDto,
-} from './dto';
-import { JwtAuthGuard } from './guards/jwt-auth.guard';
-import { CurrentUser } from './decorators/current-user.decorator';
+import { ClerkAuthGuard } from './guards/clerk-auth.guard';
+import { RegisterDto } from './dto';
 
 @Controller('auth')
 export class AuthController {
     constructor(private authService: AuthService) { }
 
-    @Post('register')
-    register(@Body() dto: RegisterDto) {
-        return this.authService.register(dto);
-    }
-
-    @Post('verify-otp')
-    @HttpCode(HttpStatus.OK)
-    verifyOtp(@Body() dto: VerifyOtpDto) {
-        return this.authService.verifyOtp(dto);
-    }
-
-    @Post('resend-otp')
-    @HttpCode(HttpStatus.OK)
-    resendOtp(@Body() dto: ResendOtpDto) {
-        return this.authService.resendOtp(dto.regimentalNumber);
-    }
-
-    @Post('login')
-    @HttpCode(HttpStatus.OK)
-    login(@Body() dto: LoginDto) {
-        return this.authService.login(dto);
-    }
-
-    @Post('refresh')
-    @HttpCode(HttpStatus.OK)
-    refresh(@Body() dto: RefreshTokenDto) {
-        return this.authService.refreshTokens(dto);
-    }
-
-    @Post('logout')
-    @UseGuards(JwtAuthGuard)
-    @HttpCode(HttpStatus.OK)
-    logout(@CurrentUser('sub') userId: string) {
-        return this.authService.logout(userId);
-    }
-
     @Get('me')
-    @UseGuards(JwtAuthGuard)
-    getCurrentUser(@CurrentUser('sub') userId: string) {
-        return this.authService.getCurrentUser(userId);
+    @UseGuards(ClerkAuthGuard)
+    getCurrentUser(@Req() request: any) {
+        return this.authService.syncAndGetUser(request.clerkId);
+    }
+
+    @Post('complete-profile')
+    @UseGuards(ClerkAuthGuard)
+    completeProfile(@Req() request: any, @Body() dto: RegisterDto) {
+        return this.authService.completeProfile(request.clerkId, dto);
     }
 }

@@ -5,15 +5,15 @@ import {
     UseGuards,
 } from '@nestjs/common';
 import { AnalyticsService } from './analytics.service';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { ClerkAuthGuard } from '../auth/guards/clerk-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UserRole } from '@prisma/client';
 import { AnalyticsQueryDto } from './dto';
 
 @Controller('analytics')
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(UserRole.SUPER_ADMIN)
+@UseGuards(ClerkAuthGuard, RolesGuard)
+@Roles(UserRole.SUPER_ADMIN, UserRole.ANO)
 export class AnalyticsController {
     constructor(private readonly analyticsService: AnalyticsService) { }
 

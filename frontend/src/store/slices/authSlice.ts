@@ -4,9 +4,7 @@ import { AuthState, User } from '../../types';
 // Initial state
 const initialState: AuthState = {
     user: null,
-    accessToken: localStorage.getItem('accessToken'),
-    refreshToken: localStorage.getItem('refreshToken'),
-    isAuthenticated: !!localStorage.getItem('accessToken'),
+    isAuthenticated: false,
     isLoading: false,
     error: null,
 };
@@ -24,21 +22,11 @@ const authSlice = createSlice({
         // Set credentials after login/register
         setCredentials: (
             state,
-            action: PayloadAction<{
-                user: User;
-                accessToken: string;
-                refreshToken: string;
-            }>
+            action: PayloadAction<{ user: User }>
         ) => {
             state.user = action.payload.user;
-            state.accessToken = action.payload.accessToken;
-            state.refreshToken = action.payload.refreshToken;
             state.isAuthenticated = true;
             state.error = null;
-
-            // Persist tokens
-            localStorage.setItem('accessToken', action.payload.accessToken);
-            localStorage.setItem('refreshToken', action.payload.refreshToken);
         },
 
         // Update user profile
@@ -62,26 +50,8 @@ const authSlice = createSlice({
         // Logout
         logout: (state) => {
             state.user = null;
-            state.accessToken = null;
-            state.refreshToken = null;
             state.isAuthenticated = false;
             state.error = null;
-
-            // Clear persisted tokens
-            localStorage.removeItem('accessToken');
-            localStorage.removeItem('refreshToken');
-        },
-
-        // Token refresh
-        updateTokens: (
-            state,
-            action: PayloadAction<{ accessToken: string; refreshToken: string }>
-        ) => {
-            state.accessToken = action.payload.accessToken;
-            state.refreshToken = action.payload.refreshToken;
-
-            localStorage.setItem('accessToken', action.payload.accessToken);
-            localStorage.setItem('refreshToken', action.payload.refreshToken);
         },
     },
 });
@@ -93,7 +63,6 @@ export const {
     setError,
     clearError,
     logout,
-    updateTokens,
 } = authSlice.actions;
 
 export default authSlice.reducer;

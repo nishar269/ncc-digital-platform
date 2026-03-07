@@ -60,42 +60,42 @@ class ReportsService {
     }
 
     /**
-     * Export cadets to CSV (returns download URL)
+     * Export cadets to CSV
      */
-    getExportCadetsUrl(params: SearchCadetsParams): string {
+    async exportCadets(params: SearchCadetsParams): Promise<Blob> {
         const queryParams = new URLSearchParams();
         Object.entries(params).forEach(([key, value]) => {
             if (value !== undefined && value !== null && value !== '') {
                 queryParams.append(key, String(value));
             }
         });
-        return `${API_BASE_URL}${this.basePath}/export/cadets?${queryParams.toString()}`;
+        return apiClient.download(`${this.basePath}/export/cadets?${queryParams.toString()}`);
     }
 
     /**
      * Export attendance to CSV
      */
-    getExportAttendanceUrl(params: AttendanceReportParams): string {
+    async exportAttendance(params: AttendanceReportParams): Promise<Blob> {
         const queryParams = new URLSearchParams();
         Object.entries(params).forEach(([key, value]) => {
             if (value !== undefined && value !== null && value !== '') {
                 queryParams.append(key, String(value));
             }
         });
-        return `${API_BASE_URL}${this.basePath}/export/attendance?${queryParams.toString()}`;
+        return apiClient.download(`${this.basePath}/export/attendance?${queryParams.toString()}`);
     }
 
     /**
      * Export camps to CSV
      */
-    getExportCampsUrl(params: CampReportParams): string {
+    async exportCamps(params: CampReportParams): Promise<Blob> {
         const queryParams = new URLSearchParams();
         Object.entries(params).forEach(([key, value]) => {
             if (value !== undefined && value !== null && value !== '') {
                 queryParams.append(key, String(value));
             }
         });
-        return `${API_BASE_URL}${this.basePath}/export/camps?${queryParams.toString()}`;
+        return apiClient.download(`${this.basePath}/export/camps?${queryParams.toString()}`);
     }
 }
 

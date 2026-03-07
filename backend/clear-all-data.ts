@@ -30,7 +30,6 @@ async function clearAllData() {
         const announcementCount = await prisma.announcement.count();
         const disciplinaryCount = await prisma.disciplinaryRecord.count();
         const auditLogCount = await prisma.auditLog.count();
-        const otpCount = await prisma.otp.count();
         const campCount = await prisma.camp.count();
         const calendarEventCount = await prisma.calendarEvent.count();
         const galleryImageCount = await prisma.galleryImage.count();
@@ -47,7 +46,6 @@ async function clearAllData() {
         console.log(`   Announcements: ${announcementCount}`);
         console.log(`   Disciplinary Records: ${disciplinaryCount}`);
         console.log(`   Audit Logs: ${auditLogCount}`);
-        console.log(`   OTPs: ${otpCount}`);
         console.log(`   Calendar Events: ${calendarEventCount}`);
         console.log(`   Gallery Images: ${galleryImageCount}`);
 
@@ -55,9 +53,6 @@ async function clearAllData() {
 
         // Delete in correct order (respecting foreign key constraints)
         // Child tables first, then parent tables
-
-        console.log('   Deleting OTPs...');
-        await prisma.otp.deleteMany({});
 
         console.log('   Deleting Audit Logs...');
         await prisma.auditLog.deleteMany({});

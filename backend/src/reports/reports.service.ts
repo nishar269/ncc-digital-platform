@@ -93,33 +93,29 @@ export class ReportsService {
             this.prisma.user.count({ where }),
         ]);
 
-        // Calculate attendance for each user if needed
+        // Calculate attendance for each user
         const results: CadetSearchResult[] = await Promise.all(
             users.map(async (user) => {
-                let attendancePercentage: number | undefined;
+                const yearStart = new Date(new Date().getFullYear(), 0, 1);
+                const stats = await this.prisma.attendance.groupBy({
+                    by: ['status'],
+                    where: {
+                        userId: user.id,
+                        date: { gte: yearStart },
+                    },
+                    _count: { status: true },
+                });
 
-                if (dto.minAttendance !== undefined || dto.maxAttendance !== undefined) {
-                    const yearStart = new Date(new Date().getFullYear(), 0, 1);
-                    const stats = await this.prisma.attendance.groupBy({
-                        by: ['status'],
-                        where: {
-                            userId: user.id,
-                            date: { gte: yearStart },
-                        },
-                        _count: { status: true },
-                    });
-
-                    const total = stats.reduce((sum, s) => sum + s._count.status, 0);
-                    const present = stats.find(s => s.status === 'PRESENT')?._count.status || 0;
-                    attendancePercentage = total > 0 ? Math.round((present / total) * 100) : 0;
-                }
+                const total = stats.reduce((sum, s) => sum + s._count.status, 0);
+                const present = stats.find(s => s.status === 'PRESENT')?._count.status || 0;
+                const attendancePercentage = total > 0 ? Math.round((present / total) * 100) : 0;
 
                 return {
                     id: user.id,
-                    regimentalNumber: user.regimentalNumber,
-                    firstName: user.firstName,
-                    lastName: user.lastName,
-                    email: user.email,
+                    regimentalNumber: user.regimentalNumber || undefined,
+                    firstName: user.firstName || undefined,
+                    lastName: user.lastName || undefined,
+                    email: user.email || undefined,
                     phone: user.phone || undefined,
                     role: user.role,
                     wing: user.wing || undefined,
@@ -356,8 +352,8 @@ export class ReportsService {
 
             return {
                 id: cadet.id,
-                name: `${cadet.firstName} ${cadet.lastName}`,
-                regimentalNumber: cadet.regimentalNumber,
+                name: `${cadet.firstName || ''} ${cadet.lastName || ''}`.trim() || 'Unknown Cadet',
+                regimentalNumber: cadet.regimentalNumber || undefined,
                 present,
                 absent,
                 late,

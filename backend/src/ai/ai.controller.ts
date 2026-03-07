@@ -11,11 +11,11 @@ import {
     NotFoundException,
 } from '@nestjs/common';
 import { AIService } from './ai.service';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { AskQuestionDto } from './dto';
+import { ClerkAuthGuard } from '../auth/guards/clerk-auth.guard';
+import { AskQuestionDto, AskQuestionResponse } from './dto';
 
 @Controller('ai')
-@UseGuards(JwtAuthGuard)
+@UseGuards(ClerkAuthGuard)
 export class AIController {
     constructor(private readonly aiService: AIService) { }
 
@@ -72,9 +72,9 @@ export class AIController {
      * Get knowledge base categories
      */
     @Get('knowledge/categories')
-    getKnowledgeCategories() {
+    async getKnowledgeCategories() {
         return {
-            categories: this.aiService.getKnowledgeCategories(),
+            categories: await this.aiService.getKnowledgeCategories(),
         };
     }
 
@@ -82,13 +82,13 @@ export class AIController {
      * Get topics by category
      */
     @Get('knowledge/topics')
-    getTopicsByCategory(@Query('category') category: string) {
+    async getTopicsByCategory(@Query('category') category: string) {
         if (!category) {
             return { topics: [] };
         }
         return {
             category,
-            topics: this.aiService.getTopicsByCategory(category),
+            topics: await this.aiService.getTopicsByCategory(category),
         };
     }
 
@@ -96,8 +96,8 @@ export class AIController {
      * Get specific topic content
      */
     @Get('knowledge/topic/:topicId')
-    getTopicContent(@Param('topicId') topicId: string) {
-        const topic = this.aiService.getTopicContent(topicId);
+    async getTopicContent(@Param('topicId') topicId: string) {
+        const topic = await this.aiService.getTopicContent(topicId);
         if (!topic) {
             throw new NotFoundException('Topic not found');
         }
@@ -108,38 +108,18 @@ export class AIController {
      * Get suggested questions for quick access
      */
     @Get('suggestions')
-    getSuggestions() {
-        return {
-            suggestions: [
-                {
-                    category: 'Getting Started', questions: [
-                        'What is NCC?',
-                        'What is the NCC motto?',
-                        'When was NCC established?',
-                    ]
-                },
-                {
-                    category: 'Camps & Training', questions: [
-                        'What types of camps are available in NCC?',
-                        'What is the Republic Day Camp?',
-                        'How to get selected for national camps?',
-                    ]
-                },
-                {
-                    category: 'Certificates', questions: [
-                        'What is the difference between B and C certificate?',
-                        'What are the benefits of C certificate?',
-                        'What is the exam syllabus?',
-                    ]
-                },
-                {
-                    category: 'Drill & Uniform', questions: [
-                        'What are the basic drill commands?',
-                        'What is the NCC uniform?',
-                        'What are parade movements?',
-                    ]
-                },
-            ],
-        };
+    async getSuggestions() {
+        const categories = await this.aiService.getKnowledgeCategories();
+        
+        // For each category, we can get some topics or just use static questions for specific categories if they match
+        const suggestions = await Promise.all(categories.map(async (cat) => {
+            const topics = await this.aiService.getTopicsByCategory(cat);
+            return {
+                category: cat,
+                questions: topics.slice(0, 3).map(t => t.topic)
+            };
+        }));
+
+        return { suggestions };
     }
 }

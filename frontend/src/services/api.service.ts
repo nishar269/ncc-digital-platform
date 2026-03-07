@@ -1,62 +1,37 @@
 import { API_BASE_URL, API_TIMEOUT } from '../config/api.config';
-import { store } from '../store';
-import { logout, updateTokens } from '../store/slices/authSlice';
 
 interface RequestConfig extends RequestInit {
     timeout?: number;
 }
 
+declare global {
+    interface Window {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        Clerk?: any;
+    }
+}
+
 class ApiClient {
     private baseUrl: string;
     private timeout: number;
-    private isRefreshing: boolean = false;
-    private refreshSubscribers: ((token: string) => void)[] = [];
 
     constructor(baseUrl: string, timeout: number = API_TIMEOUT) {
         this.baseUrl = baseUrl;
         this.timeout = timeout;
     }
 
-    private getAuthHeader(): Record<string, string> {
-        const token = store.getState().auth.accessToken;
-        return token ? { Authorization: `Bearer ${token}` } : {};
-    }
-
-    private async refreshAccessToken(): Promise<string | null> {
-        const refreshToken = store.getState().auth.refreshToken;
-        if (!refreshToken) return null;
-
-        try {
-            const response = await fetch(`${this.baseUrl}/auth/refresh`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ refreshToken }),
-            });
-
-            if (!response.ok) {
-                throw new Error('Token refresh failed');
+    private async getAuthHeader(): Promise<Record<string, string>> {
+        if (typeof window !== 'undefined' && window.Clerk && window.Clerk.session) {
+            try {
+                const token = await window.Clerk.session.getToken();
+                if (token) {
+                    return { Authorization: `Bearer ${token}` };
+                }
+            } catch (err) {
+                console.error('Error fetching clerk token', err);
             }
-
-            const data = await response.json();
-            store.dispatch(updateTokens({
-                accessToken: data.accessToken,
-                refreshToken: data.refreshToken,
-            }));
-
-            return data.accessToken;
-        } catch {
-            store.dispatch(logout());
-            return null;
         }
-    }
-
-    private subscribeToTokenRefresh(callback: (token: string) => void): void {
-        this.refreshSubscribers.push(callback);
-    }
-
-    private notifySubscribers(token: string): void {
-        this.refreshSubscribers.forEach(callback => callback(token));
-        this.refreshSubscribers = [];
+        return {};
     }
 
     async request<T>(endpoint: string, config: RequestConfig = {}): Promise<T> {
@@ -65,67 +40,20 @@ class ApiClient {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), timeout);
 
+        const authHeaders = await this.getAuthHeader();
+
         const headers: Record<string, string> = {
             'Content-Type': 'application/json',
-            ...this.getAuthHeader(),
-            ...(config.headers as Record<string, string>),
+            ...authHeaders,
+            ...((config.headers as Record<string, string>) || {}),
         };
 
         try {
-            let response = await fetch(`${this.baseUrl}${endpoint}`, {
+            const response = await fetch(`${this.baseUrl}${endpoint}`, {
                 ...fetchConfig,
                 headers,
                 signal: controller.signal,
             });
-
-            // Handle 401 - Token expired (but not for public auth endpoints)
-            const isAuthEndpoint = endpoint.startsWith('/auth/') &&
-                !endpoint.includes('/me') &&
-                !endpoint.includes('/logout');
-
-            if (response.status === 401 && !isAuthEndpoint) {
-                if (!this.isRefreshing) {
-                    this.isRefreshing = true;
-                    const newToken = await this.refreshAccessToken();
-
-                    if (newToken) {
-                        this.isRefreshing = false;
-                        this.notifySubscribers(newToken);
-
-                        // Retry original request
-                        response = await fetch(`${this.baseUrl}${endpoint}`, {
-                            ...fetchConfig,
-                            headers: {
-                                ...headers,
-                                Authorization: `Bearer ${newToken}`,
-                            },
-                            signal: controller.signal,
-                        });
-                    } else {
-                        this.isRefreshing = false;
-                        throw new Error('Session expired. Please login again.');
-                    }
-                } else {
-                    // Wait for token refresh
-                    return new Promise((resolve, reject) => {
-                        this.subscribeToTokenRefresh(async (token) => {
-                            try {
-                                const retryResponse = await fetch(`${this.baseUrl}${endpoint}`, {
-                                    ...fetchConfig,
-                                    headers: {
-                                        ...headers,
-                                        Authorization: `Bearer ${token}`,
-                                    },
-                                });
-                                const data = await retryResponse.json();
-                                resolve(data);
-                            } catch (error) {
-                                reject(error);
-                            }
-                        });
-                    });
-                }
-            }
 
             clearTimeout(timeoutId);
 
@@ -138,7 +66,6 @@ class ApiClient {
                 };
             }
 
-            // Handle empty responses
             const text = await response.text();
             return text ? JSON.parse(text) : ({} as T);
         } catch (error) {
@@ -185,16 +112,39 @@ class ApiClient {
         return this.request<T>(endpoint, { ...config, method: 'DELETE' });
     }
 
+    // Blob download
+    async download(endpoint: string, config: RequestConfig = {}): Promise<Blob> {
+        const { timeout = this.timeout, ...fetchConfig } = config;
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), timeout);
+        const authHeaders = await this.getAuthHeader();
+
+        try {
+            const response = await fetch(`${this.baseUrl}${endpoint}`, {
+                ...fetchConfig,
+                headers: { ...authHeaders, ...((config.headers as Record<string, string>) || {}) },
+                signal: controller.signal,
+            });
+            clearTimeout(timeoutId);
+
+            if (!response.ok) {
+                throw new Error('Download failed');
+            }
+
+            return await response.blob();
+        } catch (error) {
+            clearTimeout(timeoutId);
+            throw error;
+        }
+    }
+
     // File upload
     async upload<T>(endpoint: string, formData: FormData): Promise<T> {
-        const token = store.getState().auth.accessToken;
-        const headers: Record<string, string> = token
-            ? { Authorization: `Bearer ${token}` }
-            : {};
+        const authHeaders = await this.getAuthHeader();
 
         const response = await fetch(`${this.baseUrl}${endpoint}`, {
             method: 'POST',
-            headers,
+            headers: authHeaders,
             body: formData,
         });
 

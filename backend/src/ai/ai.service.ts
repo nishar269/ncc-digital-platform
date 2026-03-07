@@ -146,7 +146,7 @@ export class AIService {
             } catch (error: any) {
                 this.logger.error('Gemini API error, using knowledge base:', error.message);
                 // Fallback to knowledge base
-                const kbResult = this.getKnowledgeBaseResponse(dto.question);
+                const kbResult = await this.getKnowledgeBaseResponse(dto.question);
                 answer = kbResult.answer;
                 sources = kbResult.sources;
                 confidence = kbResult.confidence;
@@ -154,7 +154,7 @@ export class AIService {
             }
         } else {
             // Use local knowledge base
-            const kbResult = this.getKnowledgeBaseResponse(dto.question);
+            const kbResult = await this.getKnowledgeBaseResponse(dto.question);
             answer = kbResult.answer;
             sources = kbResult.sources;
             confidence = kbResult.confidence;
@@ -259,13 +259,25 @@ Please provide a helpful, accurate, and complete answer about the NCC topic. Inc
     /**
      * Get response from local knowledge base
      */
-    private getKnowledgeBaseResponse(question: string): {
+    private async getKnowledgeBaseResponse(question: string): Promise<{
         answer: string;
         sources: string[];
         confidence: number;
         suggestedQuestions: string[];
-    } {
-        const relevantEntries = searchKnowledge(question);
+    }> {
+        const query = question.toLowerCase();
+        
+        // Manual search in knowledge base entries
+        const relevantEntries = await this.prisma.knowledgeEntry.findMany({
+            where: {
+                OR: [
+                    { topic: { contains: query, mode: 'insensitive' } },
+                    { content: { contains: query, mode: 'insensitive' } },
+                    { keywords: { has: query } }
+                ]
+            },
+            take: 3
+        });
 
         if (relevantEntries.length > 0) {
             const primaryEntry = relevantEntries[0];
@@ -409,25 +421,30 @@ Jai Hind! 🫡`;
     /**
      * Get knowledge categories
      */
-    getKnowledgeCategories(): string[] {
-        const categories = new Set<string>();
-        NCC_KNOWLEDGE_BASE.forEach(entry => categories.add(entry.category));
-        return Array.from(categories);
+    async getKnowledgeCategories(): Promise<string[]> {
+        const categories = await this.prisma.knowledgeEntry.findMany({
+            select: { category: true },
+            distinct: ['category'],
+        });
+        return categories.map(c => c.category);
     }
 
     /**
      * Get topics by category
      */
-    getTopicsByCategory(category: string): { id: string; topic: string }[] {
-        return NCC_KNOWLEDGE_BASE
-            .filter(entry => entry.category === category)
-            .map(entry => ({ id: entry.id, topic: entry.topic }));
+    async getTopicsByCategory(category: string): Promise<{ id: string; topic: string }[]> {
+        return this.prisma.knowledgeEntry.findMany({
+            where: { category },
+            select: { id: true, topic: true },
+        });
     }
 
     /**
      * Get specific topic content
      */
-    getTopicContent(topicId: string): typeof NCC_KNOWLEDGE_BASE[0] | null {
-        return NCC_KNOWLEDGE_BASE.find(entry => entry.id === topicId) || null;
+    async getTopicContent(topicId: string): Promise<any | null> {
+        return this.prisma.knowledgeEntry.findUnique({
+            where: { id: topicId }
+        });
     }
 }

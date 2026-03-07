@@ -66,8 +66,8 @@ export class MedicalEmergencyResponseDto {
 
     // User basic info
     userId: string;
-    firstName: string;
-    lastName: string;
-    regimentalNumber: string;
+    firstName?: string;
+    lastName?: string;
+    regimentalNumber?: string;
     profileImage?: string;
 }

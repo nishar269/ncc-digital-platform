@@ -13,37 +13,37 @@ export class RegisterDto {
     @IsNotEmpty()
     @IsString()
     @Matches(
-        /^[A-Z]{2}\/?(?:20(?:2[1-9]|3[0-9]))\/?(?:SDA|SDW|JDA|JWA|ANO)\/?[0-9]{1,6}(?:\/[0-9]{1,6})?$/i,
+        /^[A-Z]{2}\/?(?:\d{2}|\d{4})\/?(?:SDA|SDW|JDA|JWA|ANO)\/?[0-9]{1,6}(?:\/[0-9]{1,6})?$/i,
         {
-            message: 'Invalid regimental number format. Expected format: AP2021SDA500269 or AP/2021/SDA/500/269. Division must be SDA, SDW, JDA, JWA (for cadets) or ANO (for officers). Year must be 2021-2039.',
+            message: 'Invalid regimental number format. Expected format: AP2021SDA500269 or AP21SDA500269. Division must be SDA, SDW, JDA, JWA (for cadets) or ANO (for officers).',
         },
     )
     regimentalNumber: string;
 
-    @IsNotEmpty()
+    @IsOptional()
     @IsEmail()
-    email: string;
+    email?: string;
 
     @IsOptional()
     @IsString()
     phone?: string;
 
-    @IsNotEmpty()
+    @IsOptional()
     @IsString()
     @MinLength(8)
-    password: string;
+    password?: string;
 
     @IsOptional()
     @IsString()
     confirmPassword?: string;
 
-    @IsNotEmpty()
+    @IsOptional()
     @IsString()
-    firstName: string;
+    firstName?: string;
 
-    @IsNotEmpty()
+    @IsOptional()
     @IsString()
-    lastName: string;
+    lastName?: string;
 
     @IsOptional()
     @IsEnum(UserRole)

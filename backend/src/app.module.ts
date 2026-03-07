@@ -23,6 +23,7 @@ import { MedicalModule } from './medical';
 import { ReportsModule } from './reports';
 import { AIModule } from './ai';
 import { AnalyticsModule } from './analytics';
+import { HandbookModule } from './handbook/handbook.module';
 import { MetricsMiddleware } from './common/middleware';
 
 @Module({
@@ -54,6 +55,7 @@ import { MetricsMiddleware } from './common/middleware';
     ReportsModule,
     AIModule,
     AnalyticsModule,
+    HandbookModule,
   ],
   controllers: [AppController],
   providers: [AppService],

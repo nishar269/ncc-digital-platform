@@ -9,14 +9,14 @@ import {
     Request,
 } from '@nestjs/common';
 import { MedicalService } from './medical.service';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { ClerkAuthGuard } from '../auth/guards/clerk-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UserRole } from '@prisma/client';
 import { UpdateMedicalInfoDto, UpdateEmergencyContactDto } from './dto';
 
 @Controller('medical')
-@UseGuards(JwtAuthGuard)
+@UseGuards(ClerkAuthGuard)
 export class MedicalController {
     constructor(private readonly medicalService: MedicalService) { }
 

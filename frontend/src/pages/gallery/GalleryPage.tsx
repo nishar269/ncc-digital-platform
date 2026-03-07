@@ -52,21 +52,7 @@ const UploadIcon = () => (
     </svg>
 );
 
-// Demo images for gallery (replace with actual backend data in production)
-const DEMO_IMAGES = [
-    { id: '1', title: 'RDC Camp 2024', category: 'Camps', imagePath: 'https://images.unsplash.com/photo-1517164850305-99a3e65bb47e?w=400', isHomepage: true },
-    { id: '2', title: 'Annual Parade', category: 'Events', imagePath: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=400', isHomepage: false },
-    { id: '3', title: 'Independence Day', category: 'Events', imagePath: 'https://images.unsplash.com/photo-1532375810709-75b1da00537c?w=400', isHomepage: true },
-    { id: '4', title: 'Trekking Adventure', category: 'Adventure', imagePath: 'https://images.unsplash.com/photo-1551632811-561732d1e306?w=400', isHomepage: false },
-    { id: '5', title: 'Award Ceremony', category: 'Events', imagePath: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=400', isHomepage: true },
-    { id: '6', title: 'CATC Training', category: 'Camps', imagePath: 'https://images.unsplash.com/photo-1526976668912-1a811878dd37?w=400', isHomepage: false },
-    { id: '7', title: 'Cultural Event', category: 'Events', imagePath: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=400', isHomepage: false },
-    { id: '8', title: 'Rifle Training', category: 'Training', imagePath: 'https://images.unsplash.com/photo-1509822929063-6b6cfc9b42f2?w=400', isHomepage: false },
-    { id: '9', title: 'Republic Day', category: 'Events', imagePath: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=400', isHomepage: true },
-    { id: '10', title: 'NCC Day Celebration', category: 'Events', imagePath: 'https://images.unsplash.com/photo-1475721027785-f74eccf877e2?w=400', isHomepage: false },
-    { id: '11', title: 'Camp Fire Night', category: 'Camps', imagePath: 'https://images.unsplash.com/photo-1504851149312-7a075b496cc7?w=400', isHomepage: false },
-    { id: '12', title: 'March Past', category: 'Training', imagePath: 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=400', isHomepage: false },
-];
+
 
 export function GalleryPage() {
     const { user } = useAppSelector((state) => state.auth);
@@ -82,22 +68,29 @@ export function GalleryPage() {
 
     useEffect(() => {
         loadGallery();
+        loadCategories();
     }, []);
+
+    const loadCategories = async () => {
+        try {
+            const data = await galleryService.getCategories();
+            if (data && data.length > 0) {
+                setCategories(['All', ...data]);
+            }
+        } catch (error) {
+            console.error('Failed to load gallery categories:', error);
+        }
+    };
 
     const loadGallery = async () => {
         setLoading(true);
         try {
             const response = await galleryService.getImages({ limit: 50 });
-            if (response.data.length > 0) {
+            if (response && response.data) {
                 setImages(response.data);
-            } else {
-                // Use demo images if no data
-                setImages(DEMO_IMAGES as GalleryImage[]);
             }
         } catch (error) {
             console.error('Failed to load gallery:', error);
-            // Use demo images on error
-            setImages(DEMO_IMAGES as GalleryImage[]);
         } finally {
             setLoading(false);
         }
@@ -108,15 +101,6 @@ export function GalleryPage() {
         : images.filter(img => img.category === selectedCategory);
 
     const handleToggleHomepage = async (id: string) => {
-        // Check if it's a demo image
-        const isDemoImage = DEMO_IMAGES.some(img => img.id === id);
-        if (isDemoImage) {
-            // Just update local state for demo images
-            setImages(prev => prev.map(img =>
-                img.id === id ? { ...img, isHomepage: !img.isHomepage } : img
-            ));
-            return;
-        }
 
         try {
             await galleryService.toggleHomepage(id);
@@ -131,14 +115,6 @@ export function GalleryPage() {
 
     const handleDelete = async (id: string) => {
         if (!window.confirm('Are you sure you want to delete this image?')) return;
-
-        // Check if it's a demo image (demo images have simple numeric IDs)
-        const isDemoImage = DEMO_IMAGES.some(img => img.id === id);
-        if (isDemoImage) {
-            // Just remove from local state - demo images aren't in the database
-            setImages(prev => prev.filter(img => img.id !== id));
-            return;
-        }
 
         try {
             await galleryService.deleteImage(id);

@@ -44,14 +44,12 @@ export interface User {
 // Auth state interface
 export interface AuthState {
     user: User | null;
-    accessToken: string | null;
-    refreshToken: string | null;
     isAuthenticated: boolean;
     isLoading: boolean;
     error: string | null;
 }
 
-// Login request
+// Login request (deprecated by Clerk, keeping for potentially custom logic)
 export interface LoginRequest {
     regimentalNumber: string;
     password: string;
@@ -80,8 +78,6 @@ export interface OtpVerifyRequest {
 // Auth response
 export interface AuthResponse {
     user: User;
-    accessToken: string;
-    refreshToken: string;
 }
 
 // Password reset request

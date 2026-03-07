@@ -1,17 +1,19 @@
 import { Link, useLocation } from 'react-router-dom';
+import { useClerk } from '@clerk/clerk-react';
 import { Shield, Home, Users, Calendar, ClipboardList, Bell, Settings, FileText, Tent, Trophy, Image, AlertTriangle, Heart, BarChart3, Bot, Book, LogOut, ChevronRight, X } from 'lucide-react';
 import { useAppSelector, useAppDispatch } from '../../store/hooks';
 import { toggleSidebar, setSidebarOpen } from '../../store/slices/uiSlice';
 import { logout } from '../../store/slices/authSlice';
 import { UserRole, RoleDisplayNames } from '../../types';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { notificationsService } from '../../services';
 
 interface NavItem {
     label: string;
     icon: React.ReactNode;
     href: string;
     roles?: UserRole[];
-    badge?: number;
+    badgeKey?: string; // key to look up dynamic badge count
 }
 
 const navigation: NavItem[] = [
@@ -28,7 +30,7 @@ const navigation: NavItem[] = [
     { label: 'Achievements', icon: <Trophy className="w-5 h-5" />, href: '/achievements' },
     { label: 'Gallery', icon: <Image className="w-5 h-5" />, href: '/gallery' },
     { label: 'Calendar', icon: <Calendar className="w-5 h-5" />, href: '/calendar' },
-    { label: 'Announcements', icon: <Bell className="w-5 h-5" />, href: '/announcements', badge: 3 },
+    { label: 'Announcements', icon: <Bell className="w-5 h-5" />, href: '/announcements', badgeKey: 'unreadNotifications' },
     { label: 'Medical', icon: <Heart className="w-5 h-5" />, href: '/medical' },
     {
         label: 'Disciplinary',
@@ -63,6 +65,9 @@ export default function Sidebar() {
     const location = useLocation();
     const { isSidebarOpen } = useAppSelector((state) => state.ui);
     const { user } = useAppSelector((state) => state.auth);
+    const { signOut } = useClerk();
+
+    const [badgeCounts, setBadgeCounts] = useState<Record<string, number>>({});
 
     // Close sidebar by default on mount
     useEffect(() => {
@@ -74,13 +79,36 @@ export default function Sidebar() {
         dispatch(setSidebarOpen(false));
     }, [location.pathname, dispatch]);
 
+    // Fetch unread notification count dynamically
+    useEffect(() => {
+        const fetchUnreadCount = async () => {
+            try {
+                const result = await notificationsService.getUnreadCount();
+                setBadgeCounts((prev) => ({
+                    ...prev,
+                    unreadNotifications: result.count,
+                }));
+            } catch (error) {
+                // Silently fail — badge just won't show
+            }
+        };
+
+        if (user) {
+            fetchUnreadCount();
+            // Refresh every 60 seconds
+            const interval = setInterval(fetchUnreadCount, 60000);
+            return () => clearInterval(interval);
+        }
+    }, [user]);
+
     const filteredNav = navigation.filter(
         (item) => !item.roles || (user && item.roles.includes(user.role))
     );
 
-    const handleLogout = () => {
-        dispatch(logout());
+    const handleLogout = async () => {
         dispatch(setSidebarOpen(false));
+        await signOut({ redirectUrl: '/login' });
+        dispatch(logout());
     };
 
     const isActive = (href: string) => {
@@ -132,6 +160,7 @@ export default function Sidebar() {
                 <nav className="p-3 space-y-1 overflow-y-auto max-h-[calc(100vh-200px)] scrollbar-thin">
                     {filteredNav.map((item) => {
                         const active = isActive(item.href);
+                        const badgeCount = item.badgeKey ? badgeCounts[item.badgeKey] : undefined;
                         return (
                             <Link
                                 key={item.href}
@@ -146,12 +175,12 @@ export default function Sidebar() {
                                     {item.icon}
                                 </span>
                                 <span className="font-medium flex-1">{item.label}</span>
-                                {item.badge && (
+                                {badgeCount && badgeCount > 0 && (
                                     <span className={`px-2 py-0.5 text-xs font-semibold rounded-full ${active
                                         ? 'bg-white/20 text-white'
                                         : 'bg-[hsl(var(--color-error))] text-white'
                                         }`}>
-                                        {item.badge}
+                                        {badgeCount > 99 ? '99+' : badgeCount}
                                     </span>
                                 )}
                                 {active && (

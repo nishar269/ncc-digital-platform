@@ -1,5 +1,10 @@
 // API Configuration
-export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:3000/api';
+// Auto-detect production environment
+const isProduction = typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1';
+const PROD_API_URL = 'https://ncc-backend-ccx7.onrender.com/api';
+const DEV_API_URL = '/api'; // Use relative path for dev to leverage proxy
+
+export const API_BASE_URL = import.meta.env.VITE_API_URL || (isProduction ? PROD_API_URL : DEV_API_URL);
 export const API_TIMEOUT = 30000; // 30 seconds
 
 // API Endpoints

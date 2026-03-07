@@ -10,7 +10,7 @@ import {
     UseGuards,
 } from '@nestjs/common';
 import { CampsService } from './camps.service';
-import { JwtAuthGuard, RolesGuard } from '../auth/guards';
+import { ClerkAuthGuard, RolesGuard } from '../auth/guards';
 import { CurrentUser, Roles } from '../auth/decorators';
 import { UserRole, CampStatus, ApplicationStatus } from '@prisma/client';
 import {
@@ -21,7 +21,7 @@ import {
 } from './dto';
 
 @Controller('camps')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(ClerkAuthGuard, RolesGuard)
 export class CampsController {
     constructor(private campsService: CampsService) { }
 

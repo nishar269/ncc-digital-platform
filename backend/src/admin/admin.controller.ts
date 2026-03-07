@@ -8,7 +8,7 @@ import {
     UseGuards,
 } from '@nestjs/common';
 import { AdminService } from './admin.service';
-import { JwtAuthGuard, RolesGuard } from '../auth/guards';
+import { ClerkAuthGuard, RolesGuard } from '../auth/guards';
 import { CurrentUser, Roles } from '../auth/decorators';
 import { UserRole, Wing } from '@prisma/client';
 import {
@@ -19,7 +19,7 @@ import {
 } from './dto';
 
 @Controller('admin')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(ClerkAuthGuard, RolesGuard)
 export class AdminController {
     constructor(private adminService: AdminService) { }
 
