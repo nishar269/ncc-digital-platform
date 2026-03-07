@@ -32,7 +32,7 @@ export default function LoginPage() {
                         </div>
                         <div>
                             <h1 className="text-3xl font-bold">NCC Digital</h1>
-                            <p className="text-white/80 text-sm">Management System</p>
+                            <p className="text-white/80 text-sm">Management System <span className="text-xs opacity-50">v2.1-dynamic</span></p>
                         </div>
                     </div>
 
