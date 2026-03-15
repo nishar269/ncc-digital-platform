@@ -4,6 +4,7 @@ import {
     Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { GoogleGenerativeAI } from '@google/generative-ai';
 import { PrismaService } from '../prisma';
 import {
     AskQuestionDto,
@@ -185,75 +186,25 @@ export class AIService {
     }
 
     /**
-     * Call Gemini API directly via fetch with model fallback
+     * Call Gemini API using the official SDK
      */
     private async callGeminiAPI(question: string, history: ChatMessage[]): Promise<string> {
-        // List of models to try in order of preference (updated for 2026)
-        const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
-        let lastError: any;
+        const genAI = new GoogleGenerativeAI(this.apiKey!);
 
-        const prompt = `${NCC_SYSTEM_PROMPT}
+        // Use the recommended model that is available for this API key
+        const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
 
-Previous conversation:
-${history.slice(-6).map(msg => `${msg.role === 'user' ? 'User' : 'Assistant'}: ${msg.content}`).join('\n')}
+        const prompt = `${NCC_SYSTEM_PROMPT}\n\nPrevious conversation:\n${history.slice(-6).map(msg => `${msg.role === 'user' ? 'User' : 'Assistant'}: ${msg.content}`).join('\n')}\n\nUser Question: ${question}\n\nPlease provide a helpful, accurate, and complete answer.`;
 
-User Question: ${question}
-
-Please provide a helpful, accurate, and complete answer about the NCC topic. Include relevant details, facts, and explanations. Format with bullet points where appropriate.`;
-
-        const requestBody = {
-            contents: [{
-                parts: [{ text: prompt }]
-            }],
-            generationConfig: {
-                temperature: 0.7,
-                topK: 40,
-                topP: 0.95,
-                maxOutputTokens: 1024,
-            }
-        };
-
-        // Try each model until one succeeds
-        for (const model of models) {
-            try {
-                this.logger.log(`Attempting to call Gemini model: ${model}`);
-                const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-
-                const response = await fetch(`${endpoint}?key=${this.apiKey}`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify(requestBody),
-                });
-
-                if (!response.ok) {
-                    const errorText = await response.text();
-                    this.logger.warn(`Model ${model} failed: ${response.status} - ${errorText}`);
-
-                    // If 400/403/404, try next model
-                    // If 429 (rate limit), we might want to fail or wait, but here we'll try next just in case
-                    if (response.status >= 400 && response.status < 500) {
-                        lastError = new Error(`Model ${model} error: ${response.status}`);
-                        continue;
-                    }
-
-                    throw new Error(`Gemini API error: ${response.status} - ${errorText}`);
-                }
-
-                const data = await response.json();
-
-                if (data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
-                    this.logger.log(`Successfully generated response using ${model}`);
-                    return data.candidates[0].content.parts[0].text;
-                }
-            } catch (error: any) {
-                lastError = error;
-                // Move to next model
-            }
+        try {
+            this.logger.log('Generating content with Gemini SDK...');
+            const result = await model.generateContent(prompt);
+            const response = await result.response;
+            return response.text();
+        } catch (error: any) {
+            this.logger.error(`Gemini SDK error: ${error.message}`);
+            throw error;
         }
-
-        throw lastError || new Error('All Gemini models failed to respond');
     }
 
     /**
@@ -266,7 +217,7 @@ Please provide a helpful, accurate, and complete answer about the NCC topic. Inc
         suggestedQuestions: string[];
     }> {
         const query = question.toLowerCase();
-        
+
         // Manual search in knowledge base entries
         const relevantEntries = await this.prisma.knowledgeEntry.findMany({
             where: {
