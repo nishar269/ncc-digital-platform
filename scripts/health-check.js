@@ -123,7 +123,8 @@ async function checkDockerAvailable() {
         execSync('docker --version', { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
         addResult('Docker Available', true);
     } catch (e) {
-        addResult('Docker Available', false, 'Docker not installed (optional for dev)');
+        // Since Docker is optional for dev, we don't want to fail the health check
+        console.log('⚠️  Docker Available: Docker not installed (optional for dev)');
     }
 }
 

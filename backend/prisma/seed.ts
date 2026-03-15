@@ -1,6 +1,16 @@
 import { PrismaClient, UserRole } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+import * as pg from 'pg';
+import 'dotenv/config';
 
-const prisma = new PrismaClient();
+let connectionString = process.env.DATABASE_URL;
+if (connectionString && connectionString.includes('@localhost')) {
+  connectionString = connectionString.replace('@localhost', '@127.0.0.1');
+}
+
+const pool = new pg.Pool({ connectionString });
+const adapter = new PrismaPg(pool);
+const prisma = new PrismaClient({ adapter });
 
 async function main() {
   console.log('Starting seed...');
@@ -28,6 +38,17 @@ async function main() {
     },
   });
 
+  const unit3 = await prisma.unit.upsert({
+    where: { code: '35AP-BN-NCC' },
+    update: {},
+    create: {
+      code: '35AP-BN-NCC',
+      name: '35 Andhra Pradesh Battalion NCC',
+      battalion: '35 AP Bn',
+      location: 'Madanapalle',
+    },
+  });
+
   // 2. Create Colleges
   await prisma.college.upsert({
     where: { code: 'AU-VSP' },
@@ -46,6 +67,16 @@ async function main() {
       code: 'GVP-VSP',
       name: 'Gayatri Vidya Parishad',
       unitId: unit1.id,
+    },
+  });
+
+  await prisma.college.upsert({
+    where: { code: 'MITS-MDN' },
+    update: {},
+    create: {
+      code: 'MITS-MDN',
+      name: 'MITS Deemed to be University',
+      unitId: unit3.id,
     },
   });
 
@@ -130,4 +161,5 @@ main()
   })
   .finally(async () => {
     await prisma.$disconnect();
+    await pool.end();
   });
