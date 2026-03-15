@@ -110,7 +110,7 @@ export class AIController {
     @Get('suggestions')
     async getSuggestions() {
         const categories = await this.aiService.getKnowledgeCategories();
-        
+
         // For each category, we can get some topics or just use static questions for specific categories if they match
         const suggestions = await Promise.all(categories.map(async (cat) => {
             const topics = await this.aiService.getTopicsByCategory(cat);
