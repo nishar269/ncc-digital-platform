@@ -49,7 +49,7 @@ export interface AuthState {
     error: string | null;
 }
 
-// Login request (deprecated by Clerk, keeping for potentially custom logic)
+// Login request
 export interface LoginRequest {
     regimentalNumber: string;
     password: string;

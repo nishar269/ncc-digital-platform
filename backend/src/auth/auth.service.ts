@@ -3,87 +3,57 @@ import {
     NotFoundException,
     Logger,
     BadRequestException,
+    UnauthorizedException,
+    ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma';
-import { RegisterDto } from './dto';
+import { RegisterDto, LoginDto } from './dto';
 import { UserRole } from '@prisma/client';
-import { createClerkClient } from '@clerk/backend';
 import { ConfigService } from '@nestjs/config';
+import * as bcrypt from 'bcrypt';
+import * as jwt from 'jsonwebtoken';
 
 @Injectable()
 export class AuthService {
     private readonly logger = new Logger(AuthService.name);
-    private clerkClient;
+    private jwtSecret: string;
 
     constructor(
         private prisma: PrismaService,
         private configService: ConfigService,
     ) {
-        this.clerkClient = createClerkClient({
-            secretKey: this.configService.get('CLERK_SECRET_KEY')
-        });
+        this.jwtSecret = this.configService.get('JWT_SECRET') || 'fallback-secret-key';
     }
 
-    async syncAndGetUser(clerkId: string) {
+    private generateToken(user: { id: string; role: string }): string {
+        return jwt.sign(
+            { sub: user.id, role: user.role },
+            this.jwtSecret,
+            { expiresIn: '7d' }
+        );
+    }
+
+    async register(dto: { firstName: string; lastName: string; email: string; password: string }) {
         try {
-            let user = await this.prisma.user.findUnique({
-            where: { clerkId },
-            include: {
-                unit: true,
-                college: true,
-                cadetProfile: true,
-            },
-        });
+            // Check if email already exists
+            const existingUser = await this.prisma.user.findUnique({
+                where: { email: dto.email },
+            });
 
-        if (!user) {
-            // First time login - fetch basic details from Clerk and create a partial user
-            const clerkUser = await this.clerkClient.users.getUser(clerkId);
-            
-            const emailObj = clerkUser.emailAddresses[0];
-            const email = emailObj ? emailObj.emailAddress : null;
-            
-            const phoneObj = clerkUser.phoneNumbers[0];
-            const phone = phoneObj ? phoneObj.phoneNumber : null;
-
-            // Check if user already exists by email to prevent unique constraint errors
-            if (email) {
-                user = await this.prisma.user.findUnique({
-                    where: { email },
-                    include: {
-                        unit: true,
-                        college: true,
-                        cadetProfile: true,
-                    },
-                });
-
-                if (user) {
-                    // Update existing user with Clerk ID
-                    user = await this.prisma.user.update({
-                        where: { id: user.id },
-                        data: {
-                            clerkId,
-                            lastLoginAt: new Date(),
-                            isVerified: true,
-                        },
-                        include: {
-                            unit: true,
-                            college: true,
-                            cadetProfile: true,
-                        },
-                    });
-                    this.logger.log(`Linked existing user ${email} to Clerk account ${clerkId}`);
-                    return { user: this.sanitizeUser(user) };
-                }
+            if (existingUser) {
+                throw new ConflictException('An account with this email already exists');
             }
-            
-            // Note: We leave regimentalNumber empty until they complete their profile
-            user = await this.prisma.user.create({
+
+            // Hash the password
+            const passwordHash = await bcrypt.hash(dto.password, 12);
+
+            // Create the user
+            const user = await this.prisma.user.create({
                 data: {
-                    clerkId,
-                    email: email || null,
-                    phone: phone || null,
-                    firstName: clerkUser.firstName || '',
-                    lastName: clerkUser.lastName || '',
+                    email: dto.email,
+                    firstName: dto.firstName,
+                    lastName: dto.lastName,
+                    passwordHash,
                     role: UserRole.JUNIOR_CADET,
                     isVerified: true,
                     isActive: true,
@@ -95,25 +65,88 @@ export class AuthService {
                     cadetProfile: true,
                 },
             });
-            this.logger.log(`Created new synced user from Clerk: ${clerkId}`);
-        } else {
-            // Update last login
-            await this.prisma.user.update({
-                where: { id: user.id },
-                data: { lastLoginAt: new Date() }
-            });
-        }
 
-        return { user: this.sanitizeUser(user) };
+            const token = this.generateToken(user);
+
+            this.logger.log(`New user registered: ${dto.email}`);
+            return { user: this.sanitizeUser(user), token };
         } catch (error) {
-            this.logger.error(`Failed to sync user ${clerkId}:`, error);
-            throw new BadRequestException(`Sync failed: ${error.message}`);
+            if (error instanceof ConflictException) throw error;
+            this.logger.error(`Registration failed: ${error.message}`);
+            throw new BadRequestException(`Registration failed: ${error.message}`);
         }
     }
 
-    async completeProfile(clerkId: string, dto: RegisterDto) {
+    async login(dto: { email: string; password: string }) {
         const user = await this.prisma.user.findUnique({
-            where: { clerkId }
+            where: { email: dto.email },
+            include: {
+                unit: true,
+                college: true,
+                cadetProfile: true,
+            },
+        });
+
+        if (!user) {
+            throw new UnauthorizedException('Invalid email or password');
+        }
+
+        if (!user.passwordHash) {
+            throw new UnauthorizedException('Please set a password for your account or contact admin');
+        }
+
+        if (!user.isActive) {
+            throw new UnauthorizedException('Your account has been deactivated');
+        }
+
+        const isPasswordValid = await bcrypt.compare(dto.password, user.passwordHash);
+        if (!isPasswordValid) {
+            throw new UnauthorizedException('Invalid email or password');
+        }
+
+        // Update last login
+        await this.prisma.user.update({
+            where: { id: user.id },
+            data: { lastLoginAt: new Date() },
+        });
+
+        const token = this.generateToken(user);
+
+        this.logger.log(`User logged in: ${dto.email}`);
+        return { user: this.sanitizeUser(user), token };
+    }
+
+    async getCurrentUser(userId: string) {
+        const user = await this.prisma.user.findUnique({
+            where: { id: userId },
+            include: {
+                unit: true,
+                college: true,
+                cadetProfile: true,
+            },
+        });
+
+        if (!user) {
+            throw new NotFoundException('User not found');
+        }
+
+        // Update last login
+        await this.prisma.user.update({
+            where: { id: user.id },
+            data: { lastLoginAt: new Date() },
+        });
+
+        return { user: this.sanitizeUser(user) };
+    }
+
+    async syncAndGetUser(clerkId: string) {
+        // Kept for backward compatibility — now just retrieves by userId
+        return this.getCurrentUser(clerkId);
+    }
+
+    async completeProfile(userId: string, dto: RegisterDto) {
+        const user = await this.prisma.user.findUnique({
+            where: { id: userId }
         });
 
         if (!user) {

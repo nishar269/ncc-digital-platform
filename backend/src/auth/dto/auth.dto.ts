@@ -60,8 +60,8 @@ export class RegisterDto {
 
 export class LoginDto {
     @IsNotEmpty()
-    @IsString()
-    regimentalNumber: string;
+    @IsEmail()
+    email: string;
 
     @IsNotEmpty()
     @IsString()

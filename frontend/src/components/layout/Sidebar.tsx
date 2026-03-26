@@ -1,9 +1,9 @@
-import { Link, useLocation } from 'react-router-dom';
-import { useClerk } from '@clerk/clerk-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Shield, Home, Users, Calendar, ClipboardList, Bell, Settings, FileText, Tent, Trophy, Image, AlertTriangle, Heart, BarChart3, Bot, Book, LogOut, ChevronRight, X } from 'lucide-react';
 import { useAppSelector, useAppDispatch } from '../../store/hooks';
 import { toggleSidebar, setSidebarOpen } from '../../store/slices/uiSlice';
 import { logout } from '../../store/slices/authSlice';
+import { removeStoredToken } from '../../services/api.service';
 import { UserRole, RoleDisplayNames } from '../../types';
 import { useEffect, useState } from 'react';
 import { notificationsService } from '../../services';
@@ -63,9 +63,9 @@ const navigation: NavItem[] = [
 export default function Sidebar() {
     const dispatch = useAppDispatch();
     const location = useLocation();
+    const navigate = useNavigate();
     const { isSidebarOpen } = useAppSelector((state) => state.ui);
     const { user } = useAppSelector((state) => state.auth);
-    const { signOut } = useClerk();
 
     const [badgeCounts, setBadgeCounts] = useState<Record<string, number>>({});
 
@@ -105,10 +105,11 @@ export default function Sidebar() {
         (item) => !item.roles || (user && item.roles.includes(user.role))
     );
 
-    const handleLogout = async () => {
+    const handleLogout = () => {
         dispatch(setSidebarOpen(false));
-        await signOut({ redirectUrl: '/login' });
+        removeStoredToken();
         dispatch(logout());
+        navigate('/login');
     };
 
     const isActive = (href: string) => {

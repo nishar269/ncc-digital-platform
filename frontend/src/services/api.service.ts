@@ -4,11 +4,18 @@ interface RequestConfig extends RequestInit {
     timeout?: number;
 }
 
-declare global {
-    interface Window {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        Clerk?: any;
-    }
+const TOKEN_KEY = 'ncc_auth_token';
+
+export function getStoredToken(): string | null {
+    return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setStoredToken(token: string): void {
+    localStorage.setItem(TOKEN_KEY, token);
+}
+
+export function removeStoredToken(): void {
+    localStorage.removeItem(TOKEN_KEY);
 }
 
 class ApiClient {
@@ -20,16 +27,10 @@ class ApiClient {
         this.timeout = timeout;
     }
 
-    private async getAuthHeader(): Promise<Record<string, string>> {
-        if (typeof window !== 'undefined' && window.Clerk && window.Clerk.session) {
-            try {
-                const token = await window.Clerk.session.getToken();
-                if (token) {
-                    return { Authorization: `Bearer ${token}` };
-                }
-            } catch (err) {
-                console.error('Error fetching clerk token', err);
-            }
+    private getAuthHeader(): Record<string, string> {
+        const token = getStoredToken();
+        if (token) {
+            return { Authorization: `Bearer ${token}` };
         }
         return {};
     }
@@ -40,7 +41,7 @@ class ApiClient {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), timeout);
 
-        const authHeaders = await this.getAuthHeader();
+        const authHeaders = this.getAuthHeader();
 
         const headers: Record<string, string> = {
             'Content-Type': 'application/json',
@@ -117,7 +118,7 @@ class ApiClient {
         const { timeout = this.timeout, ...fetchConfig } = config;
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), timeout);
-        const authHeaders = await this.getAuthHeader();
+        const authHeaders = this.getAuthHeader();
 
         try {
             const response = await fetch(`${this.baseUrl}${endpoint}`, {
@@ -140,7 +141,7 @@ class ApiClient {
 
     // File upload
     async upload<T>(endpoint: string, formData: FormData): Promise<T> {
-        const authHeaders = await this.getAuthHeader();
+        const authHeaders = this.getAuthHeader();
 
         const response = await fetch(`${this.baseUrl}${endpoint}`, {
             method: 'POST',

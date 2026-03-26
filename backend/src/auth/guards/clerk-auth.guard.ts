@@ -1,7 +1,7 @@
 import { Injectable, CanActivate, ExecutionContext, UnauthorizedException, Logger } from '@nestjs/common';
-import { verifyToken } from '@clerk/backend';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma';
+import * as jwt from 'jsonwebtoken';
 
 @Injectable()
 export class ClerkAuthGuard implements CanActivate {
@@ -21,29 +21,34 @@ export class ClerkAuthGuard implements CanActivate {
     }
 
     try {
-      const secretKey = this.configService.get('CLERK_SECRET_KEY');
+      const jwtSecret = this.configService.get('JWT_SECRET');
       
-      if (!secretKey) {
-        this.logger.error('CLERK_SECRET_KEY is not defined in the environment variables');
+      if (!jwtSecret) {
+        this.logger.error('JWT_SECRET is not defined in the environment variables');
         throw new UnauthorizedException('Authentication configuration error');
       }
 
-      const payload = await verifyToken(token, { secretKey });
+      const payload = jwt.verify(token, jwtSecret) as { sub: string; role: string };
       
-      const clerkId = payload.sub;
-      request.clerkId = clerkId;
+      const userId = payload.sub;
+      request.userId = userId;
       request.jwtPayload = payload;
 
       const user = await this.prisma.user.findUnique({
-          where: { clerkId }
+          where: { id: userId }
       });
 
       if (user) {
           request.user = user;
+      } else {
+          throw new UnauthorizedException('User not found');
       }
       
       return true;
     } catch (error) {
+      if (error instanceof UnauthorizedException) {
+        throw error;
+      }
       this.logger.error(`Token verification failed: ${error.message}`);
       throw new UnauthorizedException('Invalid or expired authentication token');
     }
